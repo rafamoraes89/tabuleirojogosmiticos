@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabuleiro 21x21 - Labirinto e Quadrado</title>
+    <style>
+        :root {
+            --tile-size: 38px; 
+            --tiles-count: 21;
+            --board-size: calc(var(--tile-size) * var(--tiles-count));
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #0a0a0a;
+            overflow: auto;
+        }
+
+        .moldura-externa {
+            padding: 45px;
+            background-color: #1a1a1a;
+            border: 15px solid #333;
+            position: relative;
+            box-shadow: 0 0 70px rgba(0,0,0,1);
+            margin: 20px;
+        }
+
+        .background-container {
+            width: var(--board-size);
+            height: var(--board-size);
+            border: 2px solid white;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 1) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 1) 1px, transparent 1px),
+                url('campo.png');
+            background-size: var(--tile-size) var(--tile-size), var(--tile-size) var(--tile-size), cover;
+            background-position: top left;
+            position: relative;
+        }
+
+        .coordenada {
+            position: absolute;
+            color: #ffffff;
+            font-family: sans-serif;
+            font-weight: bold;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Estilo dos Pinos */
+        .pino {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            position: absolute;
+            cursor: grab;
+            border: 2px solid white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.6);
+            z-index: 30; /* Sempre no topo */
+            touch-action: none;
+        }
+
+        .pino.preto {
+            width: 42px;
+            height: 42px;
+            background-color: black;
+            z-index: 31;
+        }
+
+        /* ELEMENTOS VAZADOS (Base comum) */
+        .vazado {
+            position: absolute;
+            cursor: grab;
+            box-sizing: border-box;
+            background-color: transparent;
+            z-index: 5;
+        }
+
+        /* Quadrado 8x8 */
+        .quadrado-8x8 {
+            width: calc(var(--tile-size) * 8);
+            height: calc(var(--tile-size) * 8);
+            border: 6px solid black;
+        }
+
+        /* Labirinto 16x16 */
+        .labirinto-16x16 {
+            width: calc(var(--tile-size) * 16);
+            height: calc(var(--tile-size) * 16);
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            grid-template-rows: repeat(16, 1fr);
+            border: 6px solid black;
+        }
+
+        .parede {
+            box-sizing: border-box;
+            background-color: transparent;
+        }
+
+        .b-top { border-top: 6px solid black; }
+        .b-left { border-left: 6px solid black; }
+
+        .vazado:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="moldura-externa">
+        <div class="background-container" id="tabuleiro">
+            <div class="vazado quadrado-8x8" id="quadrado" style="top: 0; left: 400px;"></div>
+            
+            </div>
+    </div>
+
+    <script>
+        const tabuleiro = document.getElementById('tabuleiro');
+        const cores = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan', 'lime', 'brown'];
+        const letras = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U'];
+        const totalTiles = 21;
+        const tileSize = 38;
+
+        // 1. Gerar Coordenadas
+        for(let i = 0; i < totalTiles; i++) {
+            const num = document.createElement('div');
+            num.className = 'coordenada';
+            num.innerText = totalTiles - i;
+            num.style.left = '-35px';
+            num.style.top = (i * tileSize + 8) + 'px';
+            num.style.width = '25px';
+            tabuleiro.appendChild(num);
+
+            const letra = document.createElement('div');
+            letra.className = 'coordenada';
+            letra.innerText = letras[i];
+            letra.style.bottom = '-35px';
+            letra.style.left = (i * tileSize + 8) + 'px';
+            letra.style.width = '25px';
+            tabuleiro.appendChild(letra);
+        }
+
+        // 2. Gerar Labirinto 16x16
+        const lab = document.createElement('div');
+        lab.className = 'vazado labirinto-16x16';
+        lab.id = 'labirinto';
+        lab.style.top = '150px';
+        lab.style.left = '150px';
+
+        for (let i = 0; i < 256; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'parede';
+            if (Math.random() > 0.75) cell.classList.add('b-top');
+            if (Math.random() > 0.75) cell.classList.add('b-left');
+            lab.appendChild(cell);
+        }
+        tabuleiro.appendChild(lab);
+
+        // 3. Criar Pinos
+        const pinoPreto = document.createElement('div');
+        pinoPreto.className = 'pino preto';
+        pinoPreto.style.top = '5px'; pinoPreto.style.left = '5px';
+        tabuleiro.appendChild(pinoPreto);
+
+        cores.forEach((cor, index) => {
+            const pino = document.createElement('div');
+            pino.className = 'pino';
+            pino.style.backgroundColor = cor;
+            pino.style.top = (index * 32 + 60) + 'px';
+            pino.style.left = '5px'; 
+            tabuleiro.appendChild(pino);
+        });
+
+        // 4. Lógica de Arrastar (Geral)
+        let itemArrastado = null;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        tabuleiro.addEventListener('mousedown', (e) => {
+            // Tenta encontrar o pino ou o elemento vazado mais próximo do clique
+            const alvo = e.target.closest('.pino, .vazado');
+            if (alvo) {
+                itemArrastado = alvo;
+                const rect = itemArrastado.getBoundingClientRect();
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                itemArrastado.style.zIndex = 1000; // Traz para frente enquanto arrasta
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (itemArrastado) {
+                const boardRect = tabuleiro.getBoundingClientRect();
+                let x = e.clientX - boardRect.left - offsetX;
+                let y = e.clientY - boardRect.top - offsetY;
+                itemArrastado.style.left = x + 'px';
+                itemArrastado.style.top = y + 'px';
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (itemArrastado) {
+                // Retorna ao Z-Index original conforme a classe
+                if (itemArrastado.classList.contains('pino')) {
+                    itemArrastado.style.zIndex = itemArrastado.classList.contains('preto') ? 31 : 30;
+                } else {
+                    itemArrastado.style.zIndex = 5;
+                }
+                itemArrastado = null;
+            }
+        });
+    </script>
+
+</body>
+</html>
